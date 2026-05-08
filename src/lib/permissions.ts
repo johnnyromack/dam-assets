@@ -16,6 +16,11 @@ type Action =
   | "templates:update"
   | "templates:delete"
   | "templates:use"
+  | "fonts:create"
+  | "fonts:delete"
+  | "brands:create"
+  | "brands:update"
+  | "brands:delete"
   | "users:manage"
   | "settings:manage";
 
@@ -36,27 +41,15 @@ const permissions: Record<Role, Action[]> = {
     "templates:update",
     "templates:delete",
     "templates:use",
+    "fonts:create",
+    "fonts:delete",
+    "brands:create",
+    "brands:update",
+    "brands:delete",
     "users:manage",
     "settings:manage",
   ],
-  EDITOR: [
-    "assets:create",
-    "assets:read",
-    "assets:update",
-    "assets:delete",
-    "assets:download",
-    "folders:create",
-    "folders:update",
-    "folders:delete",
-    "tags:create",
-    "tags:update",
-    "tags:delete",
-    "templates:create",
-    "templates:update",
-    "templates:delete",
-    "templates:use",
-  ],
-  VIEWER: [
+  USER: [
     "assets:read",
     "assets:download",
     "templates:use",

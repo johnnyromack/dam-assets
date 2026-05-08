@@ -49,8 +49,7 @@ model VerificationToken {
 
 enum Role {
   ADMIN
-  EDITOR
-  VIEWER
+  USER
 }
 
 enum AssetStatus {
@@ -58,6 +57,16 @@ enum AssetStatus {
   ACTIVE
   ARCHIVED
   DELETED
+}
+
+enum BrandAssetType {
+  LOGO_PRIMARY
+  LOGO_DARK
+  LOGO_MONOCHROME
+  LOGO_ICON
+  GUIDELINE_DO
+  GUIDELINE_DONT
+  GRAPHIC_ELEMENT
 }
 
 enum AssetType {
@@ -75,7 +84,7 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?
-  role          Role      @default(VIEWER)
+  role          Role      @default(USER)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -85,6 +94,9 @@ model User {
   activities   ActivityLog[]
   templateVersions TemplateVersion[]
   assetVersions    AssetVersion[]
+  brands       UserBrand[]
+  groups       UserGroup[]
+  userTemplates UserTemplate[]
 }
 
 model Asset {
@@ -114,6 +126,9 @@ model Asset {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  brandId String?
+  brand   Brand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
   tags     AssetTag[]
   versions AssetVersion[]
 
@@ -123,6 +138,7 @@ model Asset {
   @@index([uploaderId])
   @@index([folderId])
   @@index([categoryId])
+  @@index([brandId])
   @@index([status])
   @@index([type])
   @@index([createdAt])
@@ -147,18 +163,29 @@ model AssetVersion {
 }
 
 model Folder {
-  id        String   @id @default(cuid())
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(cuid())
+  name            String
+  s3ThumbnailKey  String?
+  color           String?
+  textColor       String?
+  thumbText       String?
+  thumbAlign      String?  @default("center")
+  thumbEmoji      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   parentId String?
   parent   Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Folder[] @relation("FolderHierarchy")
 
+  brandId String?
+  brand   Brand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
   assets Asset[]
+  groups FolderGroup[]
 
   @@index([parentId])
+  @@index([brandId])
 }
 
 model Tag {
@@ -195,6 +222,7 @@ model Template {
   description    String?  @db.Text
   canvasData     Json
   editableFields Json?
+  s3SvgKey       String?
   s3PreviewKey   String?
   version        Int      @default(1)
   published      Boolean  @default(false)
@@ -204,9 +232,14 @@ model Template {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  brandId String?
+  brand   Brand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
   versions TemplateVersion[]
+  fonts    TemplateFont[]
 
   @@index([categoryId])
+  @@index([brandId])
   @@index([published])
 }
 
@@ -241,4 +274,143 @@ model ActivityLog {
   @@index([userId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ─── User Templates (Meus Templates) ───
+
+model UserTemplate {
+  id             String   @id @default(cuid())
+  name           String
+  canvasData     Json
+  sourceAssetId  String
+  thumbnail      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@index([updatedAt])
+}
+
+// ─── Brand / Marca Models ───
+
+model Brand {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  s3LogoKey   String?
+  colors      Json?
+  guidelines  Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       UserBrand[]
+  folders     Folder[]
+  assets      Asset[]
+  templates   Template[]
+  fonts       BrandFont[]
+  brandAssets BrandAsset[]
+}
+
+model BrandAsset {
+  id        String         @id @default(cuid())
+  type      BrandAssetType
+  label     String?
+  s3Key     String
+  mimeType  String
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  brandId String
+  brand   Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@index([brandId, type])
+}
+
+model UserBrand {
+  userId String
+  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  brandId String
+  brand   Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@id([userId, brandId])
+  @@index([brandId])
+}
+
+// ─── Font Models ───
+
+model Font {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  family    String
+  weight    String   @default("400")
+  style     String   @default("normal")
+  s3Key     String
+  mimeType  String
+  createdAt DateTime @default(now())
+
+  templates TemplateFont[]
+  brands    BrandFont[]
+}
+
+model TemplateFont {
+  templateId String
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  fontId String
+  font   Font @relation(fields: [fontId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, fontId])
+  @@index([fontId])
+}
+
+model BrandFont {
+  brandId String
+  brand   Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  fontId String
+  font   Font @relation(fields: [fontId], references: [id], onDelete: Cascade)
+
+  @@id([brandId, fontId])
+  @@index([fontId])
+}
+
+// ─── Group / Access Control Models ───
+
+model Group {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  description String?       @db.Text
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  users       UserGroup[]
+  folders     FolderGroup[]
+}
+
+model UserGroup {
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+  @@index([groupId])
+}
+
+model FolderGroup {
+  folderId String
+  folder   Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  groupId  String
+  group    Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([folderId, groupId])
+  @@index([groupId])
 }

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         name: validated.name,
         email: validated.email,
         password: hashedPassword,
-        role: userCount === 0 ? "ADMIN" : "VIEWER",
+        role: userCount === 0 ? "ADMIN" : "USER",
       },
     });
 

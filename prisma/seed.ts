@@ -17,29 +17,16 @@ async function main() {
     },
   });
 
-  // Create editor user
-  const editorPassword = await bcrypt.hash("editor123", 12);
-  const editor = await prisma.user.upsert({
-    where: { email: "editor@dam-assets.com" },
+  // Create regular user
+  const userPassword = await bcrypt.hash("user123", 12);
+  const user = await prisma.user.upsert({
+    where: { email: "user@dam-assets.com" },
     update: {},
     create: {
-      name: "Editor",
-      email: "editor@dam-assets.com",
-      password: editorPassword,
-      role: "EDITOR",
-    },
-  });
-
-  // Create viewer user
-  const viewerPassword = await bcrypt.hash("viewer123", 12);
-  const viewer = await prisma.user.upsert({
-    where: { email: "viewer@dam-assets.com" },
-    update: {},
-    create: {
-      name: "Visualizador",
-      email: "viewer@dam-assets.com",
-      password: viewerPassword,
-      role: "VIEWER",
+      name: "Usuário",
+      email: "user@dam-assets.com",
+      password: userPassword,
+      role: "USER",
     },
   });
 
@@ -124,8 +111,7 @@ async function main() {
 
   console.log("Seed complete!");
   console.log("Admin:", admin.email, "/ admin123");
-  console.log("Editor:", editor.email, "/ editor123");
-  console.log("Viewer:", viewer.email, "/ viewer123");
+  console.log("User:", user.email, "/ user123");
 }
 
 main()

@@ -9,7 +9,7 @@ export const uploadRequestSchema = z.object({
 
 export const uploadConfirmSchema = z.object({
   assetId: z.string().min(1),
-  s3Key: z.string().min(1),
+  s3Key: z.string().optional(),
 });
 
 export const updateAssetSchema = z.object({
@@ -17,6 +17,7 @@ export const updateAssetSchema = z.object({
   description: z.string().optional(),
   folderId: z.string().nullable().optional(),
   categoryId: z.string().nullable().optional(),
+  customFields: z.any().optional(),
 });
 
 export const bulkActionSchema = z.object({

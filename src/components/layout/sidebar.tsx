@@ -6,21 +6,18 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
-  Image,
   FolderOpen,
-  Tags,
-  Layers,
   Settings,
-  Upload,
   Activity,
+  BookOpen,
+  FileText,
 } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Assets", href: "/assets", icon: Image },
-  { name: "Upload", href: "/assets/upload", icon: Upload },
-  { name: "Pastas", href: "/folders", icon: FolderOpen },
-  { name: "Templates", href: "/templates", icon: Layers },
+  { name: "Templates", href: "/folders", icon: FolderOpen },
+  { name: "Brandbook", href: "/brands", icon: BookOpen },
+  { name: "Meus Templates", href: "/my-templates", icon: FileText },
 ];
 
 const adminNavigation = [
@@ -35,10 +32,20 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full w-64 flex-col border-r bg-background">
-      <div className="flex h-14 items-center border-b px-4">
-        <Link href="/dashboard" className="flex items-center gap-2 font-bold text-lg">
-          <Image className="h-6 w-6 text-primary" />
-          <span>DAM Assets</span>
+      <div className="flex h-16 items-center justify-center border-b px-4">
+        <Link href="/dashboard">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/Logo_Slab_Asset_vertical_preto.png"
+            alt="Slab Asset"
+            className="h-10 w-auto block dark:hidden"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/Logo_Slab_Asset_vertical_branco.png"
+            alt="Slab Asset"
+            className="h-10 w-auto hidden dark:block"
+          />
         </Link>
       </div>
 
@@ -66,7 +73,7 @@ export function Sidebar() {
           <>
             <div className="my-3 border-t" />
             {adminNavigation.map((item) => {
-              const isActive = pathname.startsWith(item.href);
+              const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
               return (
                 <Link
                   key={item.href}

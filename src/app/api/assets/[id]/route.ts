@@ -71,11 +71,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Asset não encontrado" }, { status: 404 });
     }
 
-    // Editors can only edit their own assets
-    if (session.user.role === "EDITOR" && asset.uploaderId !== session.user.id) {
-      return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
-    }
-
     const updated = await db.asset.update({
       where: { id },
       data: validated,
@@ -106,11 +101,6 @@ export async function DELETE(
     const asset = await db.asset.findUnique({ where: { id } });
     if (!asset) {
       return NextResponse.json({ error: "Asset não encontrado" }, { status: 404 });
-    }
-
-    // Editors can only delete their own assets
-    if (session.user.role === "EDITOR" && asset.uploaderId !== session.user.id) {
-      return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
     }
 
     // Delete S3 objects

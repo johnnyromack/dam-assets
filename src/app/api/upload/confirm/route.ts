@@ -60,7 +60,10 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json(updatedAsset);
+    return NextResponse.json({
+      ...updatedAsset,
+      fileSize: Number(updatedAsset.fileSize),
+    });
   } catch (error) {
     console.error("Confirm error:", error);
     return NextResponse.json(

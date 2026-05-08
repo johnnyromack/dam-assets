@@ -45,8 +45,21 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">DAM Assets</CardTitle>
+        <CardHeader className="text-center space-y-4">
+          <div className="flex justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/Logo_Slab_Asset_vertical_preto.png"
+              alt="Slab Asset"
+              className="h-14 w-auto block dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/Logo_Slab_Asset_vertical_branco.png"
+              alt="Slab Asset"
+              className="h-14 w-auto hidden dark:block"
+            />
+          </div>
           <CardDescription>Entre na sua conta para continuar</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>

@@ -21,15 +21,64 @@ export async function PATCH(
     const body = await req.json();
     const validated = updateFolderSchema.parse(body);
 
-    const folder = await db.folder.update({
-      where: { id },
-      data: validated,
-    });
+    const { groupIds, ...rest } = validated;
+
+    // Build SET clauses and params dynamically for raw SQL
+    // This avoids issues with cached Prisma client not knowing new columns
+    const setClauses: string[] = [];
+    const values: unknown[] = [];
+    let paramIdx = 1;
+
+    const fields: [string, unknown][] = [
+      ["name", rest.name],
+      ['"parentId"', rest.parentId],
+      ['"brandId"', rest.brandId],
+      ["color", rest.color],
+      ['"textColor"', rest.textColor],
+      ['"thumbText"', rest.thumbText],
+      ['"thumbAlign"', rest.thumbAlign],
+      ['"thumbEmoji"', rest.thumbEmoji],
+    ];
+
+    for (const [col, val] of fields) {
+      if (val !== undefined) {
+        setClauses.push(`${col} = $${paramIdx++}`);
+        values.push(val);
+      }
+    }
+
+    // Always touch updatedAt
+    setClauses.push(`"updatedAt" = NOW()`);
+
+    let folder;
+    if (setClauses.length > 1) {
+      // Raw update to avoid Prisma client cache issues
+      await db.$executeRawUnsafe(
+        `UPDATE "Folder" SET ${setClauses.join(", ")} WHERE id = $${paramIdx}`,
+        ...values,
+        id
+      );
+    }
+
+    folder = await db.folder.findUnique({ where: { id } });
+
+    // Sync group assignments if provided
+    if (groupIds !== undefined) {
+      await db.folderGroup.deleteMany({ where: { folderId: id } });
+      if (groupIds.length > 0) {
+        await db.folderGroup.createMany({
+          data: groupIds.map((groupId) => ({ folderId: id, groupId })),
+        });
+      }
+    }
 
     return NextResponse.json(folder);
-  } catch (error) {
-    console.error("Folder update error:", error);
-    return NextResponse.json({ error: "Erro ao atualizar pasta" }, { status: 500 });
+  } catch (error: any) {
+    console.error("Folder update error:", error?.message, error);
+    return NextResponse.json(
+      { error: "Erro ao atualizar pasta", detail: error?.message },
+      { status: 500 }
+    );
   }
 }
 

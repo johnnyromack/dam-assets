@@ -37,6 +37,20 @@ export async function GET(req: NextRequest) {
       where.tags = { some: { tagId } };
     }
 
+    // Brand filtering: non-admins only see assets from their brands
+    const brandId = searchParams.get("brandId");
+    if (brandId) {
+      where.brandId = brandId;
+    } else if (session.user.role !== "ADMIN") {
+      const userBrands = await db.userBrand.findMany({
+        where: { userId: session.user.id },
+        select: { brandId: true },
+      });
+      if (userBrands.length > 0) {
+        where.brandId = { in: userBrands.map((ub) => ub.brandId) };
+      }
+    }
+
     const orderBy: Prisma.AssetOrderByWithRelationInput = {};
     if (sortBy === "name") orderBy.name = sortOrder;
     else if (sortBy === "fileSize") orderBy.fileSize = sortOrder;
@@ -52,6 +66,7 @@ export async function GET(req: NextRequest) {
           uploader: { select: { id: true, name: true } },
           folder: { select: { id: true, name: true } },
           category: { select: { id: true, name: true } },
+          brand: { select: { id: true, name: true } },
           tags: { include: { tag: true } },
         },
       }),

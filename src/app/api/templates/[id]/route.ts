@@ -19,6 +19,10 @@ export async function GET(
       where: { id },
       include: {
         category: { select: { id: true, name: true } },
+        brand: { select: { id: true, name: true, slug: true } },
+        fonts: {
+          include: { font: true },
+        },
         versions: {
           orderBy: { version: "desc" },
           include: { createdBy: { select: { name: true } } },
@@ -61,6 +65,12 @@ export async function PATCH(
     if (validated.published !== undefined) updateData.published = validated.published;
     if (validated.canvasData !== undefined) updateData.canvasData = validated.canvasData;
     if (validated.editableFields !== undefined) updateData.editableFields = validated.editableFields;
+    if (validated.s3SvgKey !== undefined) updateData.s3SvgKey = validated.s3SvgKey;
+    if (validated.brandId !== undefined) {
+      updateData.brand = validated.brandId
+        ? { connect: { id: validated.brandId } }
+        : { disconnect: true };
+    }
     if (validated.categoryId !== undefined) {
       updateData.category = validated.categoryId
         ? { connect: { id: validated.categoryId } }
@@ -83,9 +93,26 @@ export async function PATCH(
       }
     }
 
+    // Sync fonts
+    if (validated.fontIds !== undefined) {
+      await db.templateFont.deleteMany({ where: { templateId: id } });
+      if (validated.fontIds.length > 0) {
+        await db.templateFont.createMany({
+          data: validated.fontIds.map((fontId) => ({
+            templateId: id,
+            fontId,
+          })),
+        });
+      }
+    }
+
     const template = await db.template.update({
       where: { id },
       data: updateData,
+      include: {
+        fonts: { include: { font: true } },
+        brand: { select: { id: true, name: true } },
+      },
     });
 
     return NextResponse.json(template);

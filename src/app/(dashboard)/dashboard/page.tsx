@@ -1,18 +1,18 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Image, FolderOpen, Layers, Users } from "lucide-react";
+import { Image, FolderOpen, BookOpen, Users } from "lucide-react";
 import Link from "next/link";
 
 async function getStats() {
-  const [assetCount, folderCount, templateCount, userCount] = await Promise.all([
+  const [assetCount, folderCount, brandCount, userCount] = await Promise.all([
     db.asset.count({ where: { status: "ACTIVE" } }),
     db.folder.count(),
-    db.template.count(),
+    db.brand.count(),
     db.user.count(),
   ]);
 
-  return { assetCount, folderCount, templateCount, userCount };
+  return { assetCount, folderCount, brandCount, userCount };
 }
 
 async function getRecentAssets() {
@@ -29,9 +29,9 @@ export default async function DashboardPage() {
   const [stats, recentAssets] = await Promise.all([getStats(), getRecentAssets()]);
 
   const statCards = [
-    { label: "Assets", value: stats.assetCount, icon: Image, href: "/assets" },
+    { label: "Assets", value: stats.assetCount, icon: Image, href: "/folders" },
     { label: "Pastas", value: stats.folderCount, icon: FolderOpen, href: "/folders" },
-    { label: "Templates", value: stats.templateCount, icon: Layers, href: "/templates" },
+    { label: "Marcas", value: stats.brandCount, icon: BookOpen, href: "/brands" },
     { label: "Usuários", value: stats.userCount, icon: Users, href: "/settings" },
   ];
 
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
               <Image className="mb-4 h-12 w-12 text-muted-foreground" />
               <p className="text-muted-foreground">Nenhum asset encontrado</p>
               <Link
-                href="/assets/upload"
+                href="/folders"
                 className="mt-2 text-sm text-primary hover:underline"
               >
                 Fazer primeiro upload

@@ -68,8 +68,7 @@ export default function AssetDetailPage() {
   }
 
   const Icon = typeIcons[asset.type as keyof typeof typeIcons] || File;
-  const canEdit = session?.user?.role === "ADMIN" ||
-    (session?.user?.role === "EDITOR" && asset.uploaderId === session.user.id);
+  const canEdit = session?.user?.role === "ADMIN";
   const canDelete = canEdit;
 
   const handleDownload = async () => {
@@ -89,7 +88,7 @@ export default function AssetDetailPage() {
     try {
       await deleteAsset.mutateAsync(id);
       toast.success("Asset excluído");
-      router.push("/assets");
+      router.push("/folders");
     } catch {
       toast.error("Erro ao excluir asset");
     }

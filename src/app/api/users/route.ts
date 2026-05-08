@@ -8,8 +8,9 @@ import { z } from "zod";
 const inviteUserSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  role: z.enum(["ADMIN", "EDITOR", "VIEWER"]),
+  role: z.enum(["ADMIN", "USER"]),
   password: z.string().min(6),
+  groupIds: z.array(z.string()).optional(),
 });
 
 export async function GET() {
@@ -31,6 +32,11 @@ export async function GET() {
         role: true,
         createdAt: true,
         _count: { select: { assets: true } },
+        groups: {
+          include: {
+            group: { select: { id: true, name: true } },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -72,6 +78,13 @@ export async function POST(req: Request) {
         email: validated.email,
         role: validated.role,
         password: hashedPassword,
+        groups: validated.groupIds?.length
+          ? {
+              createMany: {
+                data: validated.groupIds.map((groupId) => ({ groupId })),
+              },
+            }
+          : undefined,
       },
       select: { id: true, name: true, email: true, role: true },
     });

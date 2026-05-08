@@ -14,15 +14,28 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const categoryId = searchParams.get("categoryId");
+    const brandId = searchParams.get("brandId");
     const published = searchParams.get("published");
 
     const where: Record<string, unknown> = {};
     if (categoryId) where.categoryId = categoryId;
+    if (brandId) where.brandId = brandId;
     if (published === "true") where.published = true;
 
-    // Viewers can only see published templates
-    if (session.user.role === "VIEWER") {
+    // Non-admin users can only see published templates
+    if (session.user.role === "USER") {
       where.published = true;
+    }
+
+    // Non-admin users only see templates from their brands
+    if (session.user.role !== "ADMIN") {
+      const userBrands = await db.userBrand.findMany({
+        where: { userId: session.user.id },
+        select: { brandId: true },
+      });
+      if (userBrands.length > 0) {
+        where.brandId = { in: userBrands.map((ub) => ub.brandId) };
+      }
     }
 
     const templates = await db.template.findMany({
@@ -30,6 +43,7 @@ export async function GET(req: NextRequest) {
       orderBy: { updatedAt: "desc" },
       include: {
         category: { select: { id: true, name: true } },
+        brand: { select: { id: true, name: true, slug: true } },
         _count: { select: { versions: true } },
       },
     });
@@ -61,9 +75,21 @@ export async function POST(req: Request) {
         description: validated.description,
         canvasData: validated.canvasData as unknown as Prisma.InputJsonValue,
         editableFields: validated.editableFields as unknown as Prisma.InputJsonValue,
+        s3SvgKey: validated.s3SvgKey,
         categoryId: validated.categoryId || null,
+        brandId: validated.brandId || null,
       },
     });
+
+    // Associate fonts
+    if (validated.fontIds?.length) {
+      await db.templateFont.createMany({
+        data: validated.fontIds.map((fontId) => ({
+          templateId: template.id,
+          fontId,
+        })),
+      });
+    }
 
     return NextResponse.json(template);
   } catch (error) {
